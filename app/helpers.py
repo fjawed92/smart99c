@@ -28,8 +28,11 @@ def make_line_key(product_id, variant_id=None):
     return f'{int(product_id)}:{int(variant_id or 0)}'
 
 
-def _normalize_cart(cart):
-    """Upgrade legacy '<product_id>' keys to '<product_id>:0' shape in-place."""
+def _normalize_cart(cart, save=True):
+    """Upgrade legacy '<product_id>' keys to '<product_id>:0' shape.
+
+    save=True also writes the upgraded cart back to the shopper's session.
+    """
     if not cart:
         return cart
     fixed = {}
@@ -45,8 +48,9 @@ def _normalize_cart(cart):
                 continue
         fixed[str(key)] = qty
     if changed:
-        session['cart'] = fixed
-        session.modified = True
+        if save:
+            session['cart'] = fixed
+            session.modified = True
         return fixed
     return cart
 
@@ -56,9 +60,17 @@ def get_cart_count():
     return sum(cart.values())
 
 
-def get_cart_items():
+def get_cart_items(cart=None):
+    """Priced lines of the shopper's cart, or of `cart` ({line_key: qty}) if given.
+
+    Passing a cart prices one saved earlier (see PendingCheckout) without
+    touching the session.
+    """
     from app.models import Product, ProductVariant
-    cart = _normalize_cart(session.get('cart', {}))
+    if cart is None:
+        cart = _normalize_cart(session.get('cart', {}))
+    else:
+        cart = _normalize_cart(cart, save=False) or {}
     items = []
     for key, quantity in cart.items():
         product_id, variant_id = _parse_line_key(key)
