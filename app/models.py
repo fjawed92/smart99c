@@ -416,6 +416,31 @@ class Order(db.Model):
         return f'<Order {self.order_number}>'
 
 
+class PendingCheckout(db.Model):
+    """What a card shopper is buying, saved just before they pay.
+
+    Some payment methods (Cash App Pay, Klarna, some bank card checks) send the
+    shopper to another app and back, often into a different browser where the
+    cart is empty. The order is then built from this record by whichever gets
+    there first: the checkout page, the return page or Stripe's webhook.
+    """
+    __tablename__ = 'pending_checkouts'
+
+    id = db.Column(db.Integer, primary_key=True)
+    payment_intent_id = db.Column(db.String(255), unique=True, nullable=False, index=True)
+    cart = db.Column(db.Text, nullable=False)       # JSON {line_key: quantity}
+    customer = db.Column(db.Text, nullable=False)   # JSON name, email, phone, address
+    shipping_rate_id = db.Column(db.Integer)
+    promo_code = db.Column(db.String(40))
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def __repr__(self):
+        return f'<PendingCheckout {self.payment_intent_id} order={self.order_id}>'
+
+
 class OrderItem(db.Model):
     __tablename__ = 'order_items'
 

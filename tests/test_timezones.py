@@ -79,7 +79,9 @@ def test_export_uses_store_time(admin_client, db):
     ws = load_workbook(BytesIO(resp.data)).active
     header = [c.value for c in ws[1]]
     row = dict(zip(header, [c.value for c in ws[2]]))
-    assert row['Date (EDT)'] == '2026-10-24 21:30'
+    # The header names today's zone (EDT in summer, EST in winter); the
+    # times are still the order's own New York times.
+    assert row[f'Date ({timezones.tz_label()})'] == '2026-10-24 21:30'
     assert row['Picked up'] == '2026-10-24 22:00'
 
 
